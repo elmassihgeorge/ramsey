@@ -21,6 +21,7 @@ from Common.player import Player
 from Encoder.k3_encoder import K3Encoder
 from Encoder.k4_encoder import K4Encoder
 from Encoder.two_color_encoder import TwoColorEncoder
+from Experience.base import ExperienceBuffer
 
 EDGES = list(combinations(range(5), 2))
 TRIANGLES = [frozenset(combinations(t, 2)) for t in combinations(range(5), 3)]
@@ -100,3 +101,54 @@ def test_agent_keeps_its_encoder_when_saved(encoder_type, tmp_path):
     assert type(agent.encoder) is encoder_type
     game = GameState.new_game(5, (3, 3))
     assert game.is_valid_move(agent.select_move(game))
+
+
+def test_agent_picks_between_legal_moves_by_probability():
+    # Nearly all of the probability is on an illegal move, and one legal move is preferred
+    encoder = K3Encoder(5)
+    agent = PolicyAgent(None, encoder)
+    probs = np.full(25, 1e-9)
+    probs[0] = 1
+    probs[encoder.encode_edge((0, 1))] = 1e-6
+    legal = encoder.legal_moves([encoder.encode(GameState.new_game(5, (3, 3)))])[0]
+    assert legal.sum() == 10
+    chosen = agent.legal_probs(probs, legal)
+    assert chosen[~legal].sum() == 0
+    assert chosen[encoder.encode_edge((0, 1))] > 0.9
+
+
+def test_training_stays_finite_when_legal_moves_have_tiny_probability():
+    encoder = K3Encoder(5)
+    output = Dense(25, activation='softmax')
+    model = Sequential([InputLayer(shape=encoder.shape()), Flatten(), output])
+    bias = np.zeros(25)
+    bias[0] = 60
+    output.set_weights([output.get_weights()[0], bias])
+    agent = PolicyAgent(model, encoder)
+    state = encoder.encode(GameState.new_game(5, (3, 3)))
+    edge = encoder.encode_edge((0, 1))
+    before = agent.legal_probs(model(state[None])[0].numpy(), encoder.legal_moves([state])[0])[edge]
+    experience = ExperienceBuffer(np.array([state] * 8), np.array([edge] * 8), np.ones(8))
+    agent.train(experience, lr=0.1, clipnorm=1, batch_size=8, verbose=0)
+    after = agent.legal_probs(model(state[None])[0].numpy(), encoder.legal_moves([state])[0])[edge]
+    assert after > before
+
+
+@pytest.mark.parametrize('reward', [1, -1])
+def test_training_follows_the_reward(reward):
+    encoder = K3Encoder(5)
+    output = Dense(25, activation='softmax')
+    model = Sequential([InputLayer(shape=encoder.shape()), Flatten(), output])
+    output.set_weights([np.zeros((125, 25)), np.zeros(25)])
+    agent = PolicyAgent(model, encoder)
+    state = encoder.encode(GameState.new_game(5, (3, 3)))
+    edge = encoder.encode_edge((0, 1))
+    experience = ExperienceBuffer(np.array([state] * 8), np.array([edge] * 8), np.full(8, reward))
+    agent.train(experience, lr=0.1, clipnorm=1, batch_size=8, verbose=0)
+    legal = encoder.legal_moves([state])[0]
+    after = agent.legal_probs(model(state[None])[0].numpy(), legal)
+    others = after[legal & (np.arange(25) != edge)]
+    assert np.all(reward * (after[edge] - others) > 0)
+    assert np.allclose(others, others[0], atol=1e-4)
+    # The other moves' scores move the opposite way
+    assert reward * output.get_weights()[1][encoder.encode_edge((0, 2))] < 0

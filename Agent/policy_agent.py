@@ -2,7 +2,7 @@ from Agent.base import Agent
 from Common.game_state import GameState
 from Common.move import Move
 from Encoder.base import Encoder
-from keras import Model
+from keras import Input, Model, ops
 import numpy as np
 from h5py import File
 from Common.util import Util
@@ -20,52 +20,74 @@ class PolicyAgent(Agent):
         self.model = model
         self.encoder = encoder
         self.collector = collector
+        self.trainer = None
 
     def select_move(self, game_state: GameState):
         """
         Encode a game state and predict a best move using the model
         """
-        board_tensor = self.encoder.encode(game_state)
-        X = np.array([board_tensor])
-        move_probs = self.model.predict(X)[0]
-        move_probs = self.clip_probs(move_probs)
-        num_edges = self.encoder.order ** 2
-        candidates = np.arange(num_edges)
-        ranked_edges = np.random.choice(
-            candidates, num_edges,
-            replace=False, p=move_probs
-        )
-        for edge_idx in ranked_edges:
-            edge = self.encoder.decode_edge_index(edge_idx)
-            move = Move.play(edge, game_state.active.name)
-            if game_state.is_valid_move(move):
-                if self.collector is not None:
-                    self.collector.record_decision(
-                        state=board_tensor,
-                        action=edge_idx
-                    )
-                return move
-        return Move.pass_turn()
-    
-    def train(self, experience, lr, clipnorm, batch_size):
+        board_tensor, edge_idx = self.choose_edges([game_state])[0]
+        if edge_idx is None:
+            return Move.pass_turn()
+        if self.collector is not None:
+            self.collector.record_decision(
+                state=board_tensor,
+                action=edge_idx
+            )
+        return self.edge_move(edge_idx, game_state)
+
+    def edge_move(self, edge_idx, game_state):
         """
-        Train the policy agent's model using experience data
+        The move that colors an edge index for the active player
+        """
+        return Move.play(self.encoder.decode_edge_index(edge_idx), game_state.active.name)
+
+    def choose_edges(self, game_states):
+        """
+        Sample an edge index for each game state, predicting them all at once.
+        Returns (encoded board, edge index) pairs; the index is None if no edge is left
+        """
+        board_tensors = np.array([self.encoder.encode(state) for state in game_states])
+        legal_moves = self.encoder.legal_moves(board_tensors)
+        predictions = np.asarray(self.model(board_tensors.astype('float32'), training=False))
+        choices = []
+        for board_tensor, probs, legal in zip(board_tensors, predictions, legal_moves):
+            edge_idx = None
+            if legal.any():
+                edge_idx = int(np.random.choice(len(probs), p=self.legal_probs(probs, legal)))
+            choices.append((board_tensor, edge_idx))
+        return choices
+    
+    def compile(self, optimizer):
+        """
+        Set the optimizer. Training only compares legal moves with each other;
+        masking the log probabilities stays finite when the legal ones are tiny
+        """
+        states = Input(shape=self.encoder.shape())
+        legal = Input(shape=(self.encoder.num_edges(),), dtype='bool')
+        logits = ops.where(legal, ops.log(self.model(states) + 1e-30), -1e9)
+        self.trainer = Model([states, legal], ops.softmax(logits))
+        self.trainer.compile(loss='categorical_crossentropy', optimizer=optimizer)
+
+    def train(self, experience, lr=None, clipnorm=None, batch_size=2000, verbose='auto'):
+        """
+        Train the policy agent's model using experience data.
+        Uses the optimizer given to compile, or SGD if lr is given
         NOTE: legacy.SGD outperforms SGD on M2 Macbook
         """
-        self.model.compile(
-            loss='categorical_crossentropy',
-            optimizer=SGD(learning_rate=lr, clipnorm=clipnorm)
-        )
+        if lr is not None:
+            self.compile(SGD(learning_rate=lr, clipnorm=clipnorm))
 
-        target_vectors = self.prepare_experience_data(
-            experience,
-            self.encoder.order
-        )
-
-        self.model.fit(
-            experience.states, target_vectors,
+        # Rewards are passed as weights: Keras computes the wrong gradient for
+        # softmax cross-entropy when the target itself is negative
+        actions = np.eye(self.encoder.num_edges())[experience.actions]
+        legal_moves = self.encoder.legal_moves(experience.states)
+        self.trainer.fit(
+            [experience.states.astype('float32'), legal_moves], actions,
+            sample_weight=experience.rewards.astype('float32'),
             batch_size=batch_size,
-            epochs=1
+            epochs=1,
+            verbose=verbose
         )
     
     def serialize(self, h5file: File):
@@ -94,15 +116,18 @@ class PolicyAgent(Agent):
         encoder = encoders[encoder_name](int(order))
         return PolicyAgent(model, encoder)
     
-    def clip_probs(self, probs):
+    def legal_probs(self, probs, legal):
         """
-        Clips a probability distribution to prevent extrema
+        Restricts a probability distribution to legal moves, then clips it to prevent extrema.
+        Clipping first would leave every legal move equally likely whenever the model
+        puts nearly all of its probability on illegal ones
         """
         min_p = 1e-5
-        max_p = 1 - min_p
-        clipped_probs = np.clip(probs, min_p, max_p)
-        clipped_probs = clipped_probs / np.sum(clipped_probs)
-        return clipped_probs
+        probs = np.where(legal, probs.astype('float64'), 0)
+        if probs.sum() > 0:
+            probs = probs / probs.sum()
+        probs = np.where(legal, np.clip(probs, min_p, 1), 0)
+        return probs / probs.sum()
     
     def set_collector(self, collector: ExperienceCollector):
         """
