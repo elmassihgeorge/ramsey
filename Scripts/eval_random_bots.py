@@ -23,7 +23,7 @@ def random_game():
     num_games = 10000
     for i in range(num_games):
         game_record = simulate_game(RandomBot(), RandomBot(), ORDER, CLIQUE_ORDERS)
-        if game_record.win.contains(Player.red):
+        if Player.red in game_record.win:
             wins += 1
         else:
             losses +=1
@@ -43,4 +43,4 @@ def simulate_game(agent_1: "Agent", agent_2: "Agent", order: int, clique_orders:
     return GameRecord(moves=moves, win=game.win())
 
 if __name__ == "__main__":
-    random_game()
+    random_game()

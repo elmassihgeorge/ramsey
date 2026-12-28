@@ -13,7 +13,7 @@ class TwoColorEncoder(Encoder):
         self.order = order
         self.num_planes = 3
 
-    def name():
+    def name(self):
         return 'two_color_encoder'
     
     def encode(self, game_state : GameState):

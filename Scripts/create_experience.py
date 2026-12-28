@@ -1,5 +1,4 @@
 import sys, os
-from datetime import datetime
 
 file_dir = os.path.dirname('ramsey')
 sys.path.append(file_dir)
@@ -14,8 +13,8 @@ from typing import Tuple, List
 import numpy as np
 
 def main():
-    red_agent = PolicyAgent.load_policy_agent(File('model_12:37:46.667155'))
-    blue_agent = PolicyAgent.load_policy_agent(File('model_12:37:46.667155'))
+    red_agent = PolicyAgent.load_policy_agent(File('model.h5'))
+    blue_agent = PolicyAgent.load_policy_agent(File('model.h5'))
     red_collector = ExperienceCollector()
     blue_collector = ExperienceCollector()
     red_agent.set_collector(red_collector)
@@ -38,7 +37,7 @@ def main():
         print(f"Game {i} Winners: {winners}")
 
     experience = combine_experience([red_collector, blue_collector])
-    filename = 'experience_' + datetime.now().time().__str__() + '_' + num_games.__str__()
+    filename = 'experience.h5'
     with File(filename, 'w') as experience_outf:
         experience.serialize(experience_outf)
 

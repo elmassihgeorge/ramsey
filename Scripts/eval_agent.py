@@ -20,8 +20,8 @@ class GameRecord(namedtuple('GameRecord', 'moves win')):
 
 
 def main():
-    red_agent = PolicyAgent.load_policy_agent(File('trained_model_1000'))
-    blue_agent = PolicyAgent.load_policy_agent(File('trained_model_1000'))
+    red_agent = PolicyAgent.load_policy_agent(File('trained_model.h5'))
+    blue_agent = PolicyAgent.load_policy_agent(File('trained_model.h5'))
     red_wins = 0
     red_losses = 0
     blue_wins = 0

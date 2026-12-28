@@ -198,8 +198,8 @@ class TrainingVisualizer:
                 p = np.poly1d(z)
                 self.ax_epoch_progress.plot(epochs, p(epochs), "r--", alpha=0.5, label=f'Trend')
             
-            # Mark 50% win rate
-            self.ax_epoch_progress.axhline(y=0.5, color='gray', linestyle='--', alpha=0.5, label='Random baseline')
+            # Two random players on K5 win 4/21 of games as red and 1/21 as blue
+            self.ax_epoch_progress.axhline(y=5/42, color='gray', linestyle='--', alpha=0.5, label='Random baseline')
             
             # Highlight best performance
             best_rate = max(rates)
@@ -449,8 +449,9 @@ def simulate_game_with_rewards(agent_1: PolicyAgent, agent_2: PolicyAgent, order
             rewards[current_player].append(immediate_reward)
             
             u, v = move.edge
-            viz.move_heatmap[u, v] += 1
-            viz.move_heatmap[v, u] += 1
+            if viz:
+                viz.move_heatmap[u, v] += 1
+                viz.move_heatmap[v, u] += 1
         
         game = game_after
         move_count += 1

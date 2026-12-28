@@ -16,7 +16,6 @@ class Util:
         tempfd, tempfname = tempfile.mkstemp(prefix='tmp-kerasmodel')
         try:
             os.close(tempfd)
-            print(tempfname)
             save_model(model, tempfname + '.h5' , overwrite=True)
             serialized_model = h5py.File(tempfname + '.h5', 'r')
             root_item = serialized_model.get('/')
@@ -24,13 +23,14 @@ class Util:
             serialized_model.close()
         finally:
             os.unlink(tempfname)
+            if os.path.exists(tempfname + '.h5'):
+                os.unlink(tempfname + '.h5')
 
     @classmethod
     def load_model_from_hdf5_group(cls, f, custom_objects=None):
         # Extract the model into a temporary file. Then we can use Keras
         # load_model to read it.
-        tempfd, tempfname = tempfile.mkstemp(prefix='tmp-kerasmodel')
-        tempfname += '.h5'
+        tempfd, tempfname = tempfile.mkstemp(prefix='tmp-kerasmodel', suffix='.h5')
         try:
             os.close(tempfd)
             serialized_model = h5py.File(tempfname, 'w')

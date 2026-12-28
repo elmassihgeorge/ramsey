@@ -8,6 +8,7 @@ from h5py import File
 from Common.util import Util
 from Encoder.k3_encoder import K3Encoder
 from Encoder.k4_encoder import K4Encoder
+from Encoder.two_color_encoder import TwoColorEncoder
 from Experience.base import ExperienceCollector
 from keras.optimizers import SGD
 
@@ -85,9 +86,12 @@ class PolicyAgent(Agent):
         model = Util.load_model_from_hdf5_group(h5file['model'])
         encoder_name = h5file['encoder'].attrs['name']
         order = h5file['encoder'].attrs['order']
-        # TODO: Implement dynamic encoder getting - for now its always k3
-        # encoder = Encoder.get_encoder_by_name(encoder_name, order)
-        encoder = K3Encoder(order)
+        encoders = {
+            'two_color_encoder': TwoColorEncoder,
+            'k3_encoder': K3Encoder,
+            'k4_encoder': K4Encoder
+        }
+        encoder = encoders[encoder_name](int(order))
         return PolicyAgent(model, encoder)
     
     def clip_probs(self, probs):
