@@ -3,16 +3,12 @@ import sys, os
 
 file_dir = os.path.dirname('ramsey')
 sys.path.append(file_dir)
-from Agent.random_bot import RandomBot
 from Common.game_state import GameState
 from Agent.base import Agent
 from Common.player import Player
-from Common.util import Util
-from Experience.base import ExperienceBuffer, ExperienceCollector
 from Agent.policy_agent import PolicyAgent
 from h5py import File
 from typing import Tuple
-import numpy as np
 
 
 class GameRecord(namedtuple('GameRecord', 'moves win')):

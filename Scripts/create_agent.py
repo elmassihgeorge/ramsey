@@ -2,7 +2,6 @@ import sys, os
 
 file_dir = os.path.dirname('ramsey')
 sys.path.append(file_dir)
-from Encoder.k4_encoder import K4Encoder
 import h5py
 from Agent.policy_agent import PolicyAgent
 from Common.board import Board

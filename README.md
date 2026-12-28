@@ -15,3 +15,5 @@ Upon playing 10,000 games against itself, the trained policy agent showed the re
 - Red and blue both win (no red or blue 3-cliques): 254/10000
 
 Random selection of edges gives 4/21 (19.05%) and 1/21 (4.76%), so these results do not suggest an improvement over random selection of edges
+
+Run the tests with `python -m pytest Test`
