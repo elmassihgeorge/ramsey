@@ -54,17 +54,7 @@ class Board:
             return 1 if len(monochromatic_subgraph.nodes()) > 0 else 0
         
         # Find all maximal cliques
-        try:
-            # This works in all NetworkX versions
-            all_cliques = nx.find_cliques(monochromatic_subgraph)
-            max_size = 0
-            for clique in all_cliques:
-                if len(clique) > max_size:
-                    max_size = len(clique)
-            return max_size
-        except:
-            # Fallback
-            return 0
+        return max(len(clique) for clique in nx.find_cliques(monochromatic_subgraph))
     
     def get_monochromatic_subgraph(self, color="black") -> nx.Graph:
         """
@@ -83,8 +73,9 @@ class Board:
         Like get_monochromatic_subgraph, but requires edges are part of a clique of specified order
         """
         monochromatic_subgraph = self.get_monochromatic_subgraph(color)
+        # find_cliques returns maximal cliques, so larger ones also contain cliques of clique_size
         all_cliques = nx.find_cliques(monochromatic_subgraph)
-        filtered_cliques = [clique for clique in all_cliques if len(clique) == clique_size]
+        filtered_cliques = [clique for clique in all_cliques if len(clique) >= clique_size]
         for u, v in self.graph.edges():
             if not any(map((lambda clique : u in clique and v in clique), filtered_cliques)):
                 try:

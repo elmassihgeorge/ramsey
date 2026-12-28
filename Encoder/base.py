@@ -1,4 +1,4 @@
-import importlib
+import numpy as np
 from Common.game_state import GameState
 from typing import Tuple
 
@@ -33,6 +33,14 @@ class Encoder:
         Given an index in adj matrix, turn into (u, v) edge
         """
         return divmod(index, self.order)
+
+    def legal_moves(self, board_tensors):
+        """
+        Given encoded boards, mark which edge indices can be colored.
+        Plane 0 holds the uncolored edges, and each edge is only used as (u, v) with u < v
+        """
+        uncolored = np.triu(np.asarray(board_tensors)[:, 0], k=1)
+        return (uncolored > 0).reshape(len(uncolored), -1)
 
     def shape(self):
         """
