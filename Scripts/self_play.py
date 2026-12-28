@@ -9,7 +9,6 @@ from keras.optimizers import Adam
 from keras.utils import set_random_seed
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from Agent.policy_agent import PolicyAgent
 from Common.game_state import GameState
 from Common.player import Player
 from Experience.base import ExperienceBuffer

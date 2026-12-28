@@ -2,8 +2,6 @@ import sys, os
 file_dir = os.path.dirname('ramsey')
 sys.path.append(file_dir)
 
-import time
-from Common.view import View
 from Common.game_state import GameState
 from Common.player import Player
 from Agent.random_bot import RandomBot

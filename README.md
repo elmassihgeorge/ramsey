@@ -35,3 +35,4 @@ Two errors kept the original agent from learning:
 - Rewards of -1 were used as cross-entropy targets, for which Keras computes the wrong gradient.
 
 The original learning rate of 1e-6 was also too small to change the network noticeably.
+Run the tests with `python -m pytest Test`

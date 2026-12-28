@@ -5,7 +5,6 @@ sys.path.append(file_dir)
 from Common.game_state import GameState
 from Agent.base import Agent
 from Common.player import Player
-from Common.util import Util
 from Experience.base import ExperienceBuffer, ExperienceCollector
 from Agent.policy_agent import PolicyAgent
 from h5py import File
