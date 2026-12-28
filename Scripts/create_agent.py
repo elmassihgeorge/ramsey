@@ -1,5 +1,4 @@
 import sys, os
-from datetime import datetime
 
 file_dir = os.path.dirname('ramsey')
 sys.path.append(file_dir)
@@ -10,7 +9,7 @@ from Common.board import Board
 from Common.game_state import GameState
 from Encoder.k3_encoder import K3Encoder
 from keras import Sequential
-from keras.api.layers import Dense, Dropout, Flatten, InputLayer
+from keras.layers import Dense, Dropout, Flatten, InputLayer
 
 
 def main():
@@ -29,7 +28,7 @@ def main():
     policy_agent = PolicyAgent(model, encoder)
 
     # Serialize policy agent to an h5 file:
-    filename = "model_" + datetime.now().time().__str__()
+    filename = "model.h5"
     with h5py.File(filename, 'w') as outf:
         policy_agent.serialize(outf)
 

@@ -1,18 +1,12 @@
 """
-Next-Generation Ramsey AI: Graph Attention Networks with Physics-Inspired Optimization
-===============================================================================
+Single-agent Ramsey graph coloring with a graph attention network and tree search.
 
-This implementation transforms the two-player Ramsey game into a single-agent optimization
-problem using Graph Attention Networks with Potts model physics-inspired loss functions,
-optimized for RTX 4080 Super with 16GB VRAM.
+Unfinished: training does not run yet. It stops in GraphAttentionNet._prepare_batch, the
+policy head returns one value per graph instead of one per edge, and the tree
+search does not detect finished games.
 
-Key innovations:
-- Graph Attention Networks v2 with enhanced attention mechanisms  
-- Physics-inspired loss functions (Potts model for graph coloring)
-- Single-agent MCTS with neural guidance
-- Progressive training from 20-node to 1000-node graphs
-- Memory-optimized for RTX 4080 Super
-- Hybrid SAT-ML integration for concrete discoveries
+main() is set up for R(4, 4) on graphs of 10 to 20 vertices. R(4, 4) = 18, so
+no valid coloring exists from 18 vertices up.
 """
 
 import torch
@@ -673,7 +667,7 @@ class RamseyTrainer:
         
         # Mixed precision training (only on GPU)
         if config.mixed_precision and torch.cuda.is_available():
-            self.scaler = torch.cuda.amp.GradScaler()
+            self.scaler = torch.amp.GradScaler('cuda')
         else:
             self.scaler = None
             if config.mixed_precision and not torch.cuda.is_available():
@@ -829,7 +823,7 @@ class RamseyTrainer:
             
             # Forward pass
             use_mixed_precision = self.scaler is not None
-            with torch.cuda.amp.autocast(enabled=use_mixed_precision):
+            with torch.amp.autocast('cuda', enabled=use_mixed_precision):
                 policy_logits, predicted_values, physics_energy = self.model(batch)
                 
                 # Policy loss (cross-entropy)

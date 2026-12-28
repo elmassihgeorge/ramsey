@@ -1,0 +1,6 @@
+h5py>=3.14
+keras>=3.10
+matplotlib>=3.9
+networkx>=3.4
+numpy>=2.1
+tensorflow>=2.20
