@@ -12,11 +12,11 @@ from keras import Sequential
 from keras.layers import Dense, Dropout, Flatten, InputLayer
 
 
-def main():
-    ORDER = 5
-    NUM_EDGES = ORDER ** 2
-    CLIQUE_ORDERS = (3, 3)
-    encoder = K3Encoder(ORDER)
+def create_agent(order):
+    """
+    Create a policy agent with an untrained neural network
+    """
+    encoder = K3Encoder(order)
     model = Sequential()
     model.add(InputLayer(shape=encoder.shape()))
     model.add(Dense(108, activation='sigmoid'))
@@ -24,8 +24,14 @@ def main():
     model.add(Flatten())
     model.add(Dense(108, activation='sigmoid'))
     model.add(Dropout(rate=0.5))
-    model.add(Dense(NUM_EDGES, activation='softmax'))
-    policy_agent = PolicyAgent(model, encoder)
+    model.add(Dense(order ** 2, activation='softmax'))
+    return PolicyAgent(model, encoder)
+
+
+def main():
+    ORDER = 5
+    CLIQUE_ORDERS = (3, 3)
+    policy_agent = create_agent(ORDER)
 
     # Serialize policy agent to an h5 file:
     filename = "model.h5"
